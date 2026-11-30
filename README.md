@@ -1,5 +1,7 @@
 # 📦 Controle Peças — Controle de Estoque
 
+![Tela de peças e indicadores do Core Controler](docs/capa.webp)
+
 Sistema de **gestão de estoque e ordens de serviço/venda** pensado para uso misto entre operação (chão de oficina/loja) e administrativo. Foco em leitura rápida, identificação imediata de estados e densidade suficiente para tomada de decisão sob pressão.
 
 > 🎯 **Para quem é?** Pequenas e médias operações que precisam controlar peças, mão de obra, clientes, fornecedores, ordens e movimentações de estoque em um único lugar — com permissões por função.
