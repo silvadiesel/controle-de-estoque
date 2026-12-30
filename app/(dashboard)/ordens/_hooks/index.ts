@@ -1,5 +1,6 @@
 export { useOrdens } from './useOrdens';
 export type {
+  OrdemParaPecas,
   OrdemServicoCompleta,
   OrdemVendaCompleta,
   OrdemPeca,

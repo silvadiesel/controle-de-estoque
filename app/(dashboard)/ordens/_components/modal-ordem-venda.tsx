@@ -170,7 +170,7 @@ export function ModalOrdemVenda({
     <DialogShell
       open={isOpen}
       onOpenChange={setIsOpen}
-      contentClassName='max-w-[720px] sm:max-w-[720px]'
+      contentClassName='max-w-180 sm:max-w-180'
       icon={ShoppingCart}
       title={isEdit ? 'Editar ordem de venda' : 'Nova ordem de venda'}
       description={
@@ -304,7 +304,7 @@ export function ModalOrdemVenda({
         ) : null}
 
         <Field>
-          <FieldLabel>Observação</FieldLabel>
+          <FieldLabel>Observação interna (não sai na impressão)</FieldLabel>
           <FieldContent>
             <Textarea
               value={formData.observacao}

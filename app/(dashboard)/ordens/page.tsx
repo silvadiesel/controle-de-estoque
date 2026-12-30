@@ -24,16 +24,20 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { StatCard } from '@/components/ui/stat-card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import type { Peca } from '@/db/schema';
 import { usePagination } from '@/hooks/usePagination';
+import { useUser } from '@/hooks/useUser';
 
 import {
   ModalOrdemServico,
-  ModalOrdemVenda
+  ModalOrdemVenda,
+  ModalPecasOrdem
 } from './_components';
 import { OrdemCard } from './_components/ordem-card';
 import {
   type NovaOrdemServico,
   type NovaOrdemVenda,
+  type OrdemParaPecas,
   type OrdemServicoCompleta,
   type OrdemVendaCompleta,
   useOrdens
@@ -79,6 +83,53 @@ const hasActiveFilters = (filters: OrdemFilters) =>
   filters.status !== 'all' ||
   filters.month !== 'all';
 
+const getAdjustedPecas = (
+  ordemPecas: { peca_id: number; quantidade: number }[],
+  pecas: Peca[]
+) => {
+  const ordemMap = new Map(ordemPecas.map((p) => [p.peca_id, p.quantidade]));
+  return pecas.map((peca) => {
+    const qtdNaOrdem = ordemMap.get(peca.id) ?? 0;
+    return qtdNaOrdem > 0 ? { ...peca, quantidade: peca.quantidade + qtdNaOrdem } : peca;
+  });
+};
+
+const getServicoInitialData = (
+  ordem: OrdemServicoCompleta | null,
+  pecas: Peca[]
+) => {
+  if (!ordem) return undefined;
+
+  return {
+    data_chegada: ordem.data_chegada.split('T')[0],
+    status: ordem.status,
+    cliente_id: ordem.cliente_id,
+    veiculo_id: ordem.veiculo_id,
+    funcionario_id: ordem.funcionario_id,
+    funcionario_responsavel_id: ordem.funcionario_responsavel_id,
+    observacao: ordem.observacao || '',
+    valor_total: ordem.valor_total,
+    valor_mao_obra: ordem.valor_mao_obra,
+    mao_obra: ordem.mao_obra.map((item) => ({
+      mao_obra_id: item.mao_obra_id,
+      descricao: item.descricao,
+      valor: item.valor
+    })),
+    pecas: ordem.pecas.map((item) => {
+      const pecaBanco = pecas.find((p) => p.id === item.peca_id);
+      const estoqueEfetivo = (pecaBanco?.quantidade ?? item.peca?.quantidade ?? 0) + item.quantidade;
+
+      return {
+        peca_id: item.peca_id,
+        quantidade: item.quantidade,
+        peca: item.peca
+          ? { ...item.peca, quantidade: estoqueEfetivo, preco: item.peca.preco }
+          : null
+      };
+    })
+  };
+};
+
 export default function OrdensPage() {
   const {
     ordensServico,
@@ -105,8 +156,13 @@ export default function OrdensPage() {
     handleAddOrdemVenda,
     handleUpdateOrdemVenda,
     handleDelete,
+    handleSavePecas,
+    handleAddVeiculo,
     getVeiculosByCliente
   } = useOrdens();
+  const { hasPermission } = useUser();
+  const podeEditarOrdens = hasPermission('manage_ordens');
+  const [editingPecas, setEditingPecas] = useState<OrdemParaPecas | null>(null);
 
   const [serviceFilters, setServiceFilters] =
     useState<OrdemFilters>(createDefaultFilters);
@@ -194,49 +250,15 @@ export default function OrdensPage() {
     }
   ];
 
-  const getAdjustedPecas = (ordemPecas: { peca_id: number; quantidade: number }[]) => {
-    const ordemMap = new Map(ordemPecas.map((p) => [p.peca_id, p.quantidade]));
-    return pecas.map((peca) => {
-      const qtdNaOrdem = ordemMap.get(peca.id) ?? 0;
-      return qtdNaOrdem > 0 ? { ...peca, quantidade: peca.quantidade + qtdNaOrdem } : peca;
-    });
-  };
-
-  const getServicoInitialData = (ordem: OrdemServicoCompleta | null) => {
-    if (!ordem) return undefined;
-
-    return {
-      data_chegada: ordem.data_chegada.split('T')[0],
-      status: ordem.status,
-      cliente_id: ordem.cliente_id,
-      veiculo_id: ordem.veiculo_id,
-      funcionario_id: ordem.funcionario_id,
-      funcionario_responsavel_id: ordem.funcionario_responsavel_id,
-      observacao: ordem.observacao || '',
-      valor_total: ordem.valor_total,
-      valor_mao_obra: ordem.valor_mao_obra,
-      mao_obra: ordem.mao_obra.map((item) => ({
-        mao_obra_id: item.mao_obra_id,
-        descricao: item.descricao,
-        valor: item.valor
-      })),
-      pecas: ordem.pecas.map((item) => {
-        const pecaBanco = pecas.find((p) => p.id === item.peca_id);
-        const estoqueEfetivo = (pecaBanco?.quantidade ?? item.peca?.quantidade ?? 0) + item.quantidade;
-
-        return {
-          peca_id: item.peca_id,
-          quantidade: item.quantidade,
-          peca: item.peca
-            ? { ...item.peca, quantidade: estoqueEfetivo, preco: item.peca.preco }
-            : null
-        };
-      })
-    };
-  };
-
-  const getVendaInitialData = (ordem: OrdemVendaCompleta | null) =>
-    ordem ? buildVendaFormInitialData(ordem, pecas) : undefined;
+  const servicoInitialData = useMemo(
+    () => getServicoInitialData(editingServico, pecas),
+    [editingServico, pecas]
+  );
+  const vendaInitialData = useMemo(
+    () =>
+      editingVenda ? buildVendaFormInitialData(editingVenda, pecas) : undefined,
+    [editingVenda, pecas]
+  );
 
   const updateFilters = (
     section: SectionType,
@@ -469,6 +491,15 @@ export default function OrdensPage() {
                           toggleExpanded('servico', serviceOrder.id)
                         }
                         onEdit={() => setEditingServico(serviceOrder)}
+                        onEditPecas={
+                          podeEditarOrdens
+                            ? () =>
+                                setEditingPecas({
+                                  tipo: 'servico',
+                                  ordem: serviceOrder
+                                })
+                            : undefined
+                        }
                         onDelete={() => {
                           setDeleteId({ type: 'servico', id: serviceOrder.id });
                           setIsDeleteOpen(true);
@@ -504,6 +535,15 @@ export default function OrdensPage() {
                         }
                         onToggle={() => toggleExpanded('venda', saleOrder.id)}
                         onEdit={() => setEditingVenda(saleOrder)}
+                        onEditPecas={
+                          podeEditarOrdens
+                            ? () =>
+                                setEditingPecas({
+                                  tipo: 'venda',
+                                  ordem: saleOrder
+                                })
+                            : undefined
+                        }
                         onDelete={() => {
                           setDeleteId({ type: 'venda', id: saleOrder.id });
                           setIsDeleteOpen(true);
@@ -625,14 +665,15 @@ export default function OrdensPage() {
         }}
         isLoading={isLoading}
         getVeiculosByCliente={getVeiculosByCliente}
+        onCreateVeiculo={handleAddVeiculo}
       />
 
       <ModalOrdemServico
         mode='edit'
-        initialData={getServicoInitialData(editingServico)}
+        initialData={servicoInitialData}
         clientes={clientes}
         veiculos={veiculos}
-        pecas={getAdjustedPecas(editingServico?.pecas ?? [])}
+        pecas={getAdjustedPecas(editingServico?.pecas ?? [], pecas)}
         maoObras={maoObras}
         funcionarios={funcionarios}
         isOpen={Boolean(editingServico)}
@@ -647,6 +688,7 @@ export default function OrdensPage() {
         }}
         isLoading={isLoading}
         getVeiculosByCliente={getVeiculosByCliente}
+        onCreateVeiculo={handleAddVeiculo}
       />
 
       <ModalOrdemVenda
@@ -668,9 +710,9 @@ export default function OrdensPage() {
 
       <ModalOrdemVenda
         mode='edit'
-        initialData={getVendaInitialData(editingVenda)}
+        initialData={vendaInitialData}
         clientes={clientes}
-        pecas={getAdjustedPecas(editingVenda?.pecas ?? [])}
+        pecas={getAdjustedPecas(editingVenda?.pecas ?? [], pecas)}
         isOpen={Boolean(editingVenda)}
         setIsOpen={(open) => !open && setEditingVenda(null)}
         onSubmit={async (data) => {
@@ -683,6 +725,15 @@ export default function OrdensPage() {
         }}
         isLoading={isLoading}
       />
+
+      {editingPecas ? (
+        <ModalPecasOrdem
+          alvo={editingPecas}
+          pecas={pecas}
+          onClose={() => setEditingPecas(null)}
+          onSave={handleSavePecas}
+        />
+      ) : null}
 
       <ModalDelete
         isOpen={isDeleteOpen}

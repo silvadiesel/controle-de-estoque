@@ -26,6 +26,7 @@ import type { Cliente, MaoObra, Peca, Veiculo } from '@/db/schema';
 import { handleEnterAsTab } from '@/hooks/use-enter-as-tab';
 import { useUser } from '@/hooks/useUser';
 
+import type { NovoVeiculo } from '../_hooks/useOrdens';
 import {
   type MaoDeObraItem,
   MaoDeObraBuilder
@@ -34,6 +35,7 @@ import {
   type OrdemItemBuilderValue,
   OrdemItemsBuilder
 } from './ordem-items-builder';
+import { VeiculoSelect } from './veiculo-select';
 import { Wrench } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -70,6 +72,10 @@ interface ModalOrdemServicoProps {
   isLoading: boolean;
   trigger?: React.ReactNode;
   getVeiculosByCliente: (clienteId: number) => Veiculo[];
+  onCreateVeiculo: (
+    clienteId: number,
+    data: NovoVeiculo
+  ) => Promise<Veiculo | null>;
 }
 
 interface FieldErrors {
@@ -106,7 +112,8 @@ export function ModalOrdemServico({
   onSubmit,
   isLoading,
   trigger,
-  getVeiculosByCliente
+  getVeiculosByCliente,
+  onCreateVeiculo
 }: ModalOrdemServicoProps) {
   const { user } = useUser();
   const isEdit = mode === 'edit';
@@ -220,7 +227,7 @@ export function ModalOrdemServico({
     <DialogShell
       open={isOpen}
       onOpenChange={setIsOpen}
-      contentClassName='max-w-[720px] sm:max-w-[720px]'
+      contentClassName='max-w-180 sm:max-w-180'
       icon={Wrench}
       title={isEdit ? 'Editar ordem de serviço' : 'Nova ordem de serviço'}
       description={
@@ -333,36 +340,19 @@ export function ModalOrdemServico({
           <Field data-invalid={submitted && Boolean(errors.veiculo_id)}>
             <FieldLabel>Veículo *</FieldLabel>
             <FieldContent>
-              <Select
-                value={formData.veiculo_id ? String(formData.veiculo_id) : ''}
-                onValueChange={(value) =>
+              <VeiculoSelect
+                clienteId={formData.cliente_id}
+                veiculos={veiculosDisponiveis}
+                value={formData.veiculo_id}
+                onValueChange={(veiculoId) =>
                   setFormData((current) => ({
                     ...current,
-                    veiculo_id: Number(value)
+                    veiculo_id: veiculoId
                   }))
                 }
-                disabled={!formData.cliente_id}>
-                <SelectTrigger
-                  className='w-full bg-input'
-                  aria-invalid={submitted && Boolean(errors.veiculo_id)}>
-                  <SelectValue
-                    placeholder={
-                      formData.cliente_id
-                        ? 'Selecione o veículo'
-                        : 'Selecione um cliente primeiro'
-                    }
-                  />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    {veiculosDisponiveis.map((veiculo) => (
-                      <SelectItem key={veiculo.id} value={String(veiculo.id)}>
-                        {veiculo.placa} · {veiculo.modelo}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
+                onCreate={onCreateVeiculo}
+                hasError={submitted && Boolean(errors.veiculo_id)}
+              />
               <FieldError>{errors.veiculo_id}</FieldError>
             </FieldContent>
           </Field>
@@ -393,7 +383,7 @@ export function ModalOrdemServico({
         </div>
 
         <Field>
-          <FieldLabel>Descrição do serviço</FieldLabel>
+          <FieldLabel>Observação interna (não sai na impressão)</FieldLabel>
           <FieldContent>
             <Textarea
               value={formData.observacao}
@@ -403,7 +393,7 @@ export function ModalOrdemServico({
                   observacao: event.target.value
                 }))
               }
-              placeholder='Descreva o serviço executado ou o contexto operacional da ordem.'
+              placeholder='Anote o serviço executado ou o contexto da ordem para controle interno.'
               className='min-h-24 resize-none bg-input! border-border!'
             />
           </FieldContent>

@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import type { Cliente, MaoObra, Peca, Veiculo } from '@/db/schema';
+
+import { type ItemPeca, somarItens } from '../_lib/ordem-pecas';
 import {
   useFuncionariosContext,
   type FuncionarioOption
@@ -109,6 +111,12 @@ export interface NovaOrdemVenda {
   pecas: { peca_id: number; quantidade: number }[];
 }
 
+export type OrdemParaPecas =
+  | { tipo: 'servico'; ordem: OrdemServicoCompleta }
+  | { tipo: 'venda'; ordem: OrdemVendaCompleta };
+
+export type NovoVeiculo = Pick<Veiculo, 'placa' | 'modelo'>;
+
 export interface UseOrdensReturn {
   // Dados
   ordensServico: OrdemServicoCompleta[];
@@ -156,6 +164,8 @@ export interface UseOrdensReturn {
   handleUpdateOrdemVenda: (id: number, data: Partial<NovaOrdemVenda>) => Promise<void>;
   handleDeleteOrdemVenda: (id: number) => Promise<void>;
   handleDelete: () => Promise<void>;
+  handleSavePecas: (alvo: OrdemParaPecas, itens: ItemPeca[]) => Promise<boolean>;
+  handleAddVeiculo: (clienteId: number, data: NovoVeiculo) => Promise<Veiculo | null>;
 
   // Stats
   stats: {
@@ -436,6 +446,66 @@ export function useOrdens(): UseOrdensReturn {
     }
   };
 
+  const handleSavePecas = async ({ tipo, ordem }: OrdemParaPecas, itens: ItemPeca[]) => {
+    // A API zera as datas que não vêm no corpo, então elas são reenviadas.
+    const datas =
+      tipo === 'servico'
+        ? { data_saida: ordem.data_saida }
+        : {
+            data_pagamento: ordem.data_pagamento,
+            data_previsao_pagamento: ordem.data_previsao_pagamento
+          };
+
+    try {
+      const res = await fetch(`/api/ordens/${tipo}/${ordem.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...datas,
+          valor_total: somarItens(itens),
+          pecas: itens.map(({ peca_id, quantidade }) => ({ peca_id, quantidade }))
+        })
+      });
+
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.error || 'Erro ao salvar as peças da ordem');
+      }
+
+      await refreshData();
+      toast.success('Peças da ordem atualizadas com sucesso!');
+      return true;
+    } catch (error) {
+      console.error('Erro:', error);
+      toast.error(error instanceof Error ? error.message : 'Erro ao salvar as peças da ordem');
+      return false;
+    }
+  };
+
+  const handleAddVeiculo = async (clienteId: number, data: NovoVeiculo) => {
+    try {
+      const res = await fetch('/api/veiculos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...data, status: true, cliente_id: clienteId })
+      });
+
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.error || 'Erro ao cadastrar veículo');
+      }
+
+      const [veiculo]: Veiculo[] = await res.json();
+      setVeiculos((current) => [...current, veiculo]);
+      toast.success('Veículo cadastrado com sucesso!');
+      return veiculo;
+    } catch (error) {
+      console.error('Erro:', error);
+      toast.error(error instanceof Error ? error.message : 'Erro ao cadastrar veículo');
+      return null;
+    }
+  };
+
   // Stats
   const stats = {
     totalServico: ordensServico.length,
@@ -494,6 +564,8 @@ export function useOrdens(): UseOrdensReturn {
     handleUpdateOrdemVenda,
     handleDeleteOrdemVenda,
     handleDelete,
+    handleSavePecas,
+    handleAddVeiculo,
 
     stats,
     getVeiculosByCliente,

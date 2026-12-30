@@ -30,6 +30,7 @@ import {
   ChevronDown,
   MoreHorizontal,
   Package,
+  PackagePlus,
   Pencil,
   Printer,
   ShoppingCart,
@@ -45,6 +46,7 @@ type OrdemCardProps =
       expanded: boolean;
       onToggle: () => void;
       onEdit: () => void;
+      onEditPecas?: () => void;
       onDelete: () => void;
       onFinalize: () => void;
       onCancel: () => void;
@@ -56,6 +58,7 @@ type OrdemCardProps =
       expanded: boolean;
       onToggle: () => void;
       onEdit: () => void;
+      onEditPecas?: () => void;
       onDelete: () => void;
       onFinalize: () => void;
       onCancel: () => void;
@@ -100,6 +103,7 @@ export function OrdemCard(props: OrdemCardProps) {
     expanded,
     onToggle,
     onEdit,
+    onEditPecas,
     onDelete,
     onFinalize,
     onCancel,
@@ -208,6 +212,20 @@ export function OrdemCard(props: OrdemCardProps) {
           <div className='hidden shrink-0 items-center gap-1 lg:flex'>
             {isActive && (
               <>
+                {onEditPecas ? (
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        variant='ghost'
+                        size='icon-sm'
+                        onClick={onEditPecas}
+                        aria-label='Peças da ordem'>
+                        <PackagePlus />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>Peças</TooltipContent>
+                  </Tooltip>
+                ) : null}
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Button
@@ -298,6 +316,14 @@ export function OrdemCard(props: OrdemCardProps) {
                 className='bg-card border-border rounded-xl p-1.5'>
                 {isActive && (
                   <>
+                    {onEditPecas ? (
+                      <DropdownMenuItem
+                        onClick={onEditPecas}
+                        className='rounded-lg px-3 py-2'>
+                        <PackagePlus />
+                        Peças
+                      </DropdownMenuItem>
+                    ) : null}
                     <DropdownMenuItem
                       onClick={onEdit}
                       className='rounded-lg px-3 py-2'>

@@ -153,13 +153,6 @@ const styles = StyleSheet.create({
     fontFamily: 'Helvetica-Bold',
     paddingTop: 2
   },
-  obs: {
-    fontSize: 7,
-    marginTop: 4
-  },
-  obsLabel: {
-    fontFamily: 'Helvetica-Bold'
-  },
   valorTotalBox: {
     alignSelf: 'flex-end',
     border: `1.5px solid ${BORDER}`,
@@ -236,7 +229,6 @@ interface OrdemVendaData {
   data_pagamento: string | null;
   data_previsao_pagamento: string | null;
   status: string;
-  observacao: string | null;
   valor_total: number;
   metodo_pagamento: string | null;
   cliente: {
@@ -359,14 +351,6 @@ function Via({ ordem, empresa, logoUrl }: Props) {
       <Text style={styles.totalRow}>
         Total Pecas: {formatCurrency(totalPecas)}
       </Text>
-
-      {/* Observacao */}
-      {ordem.observacao && (
-        <Text style={styles.obs}>
-          <Text style={styles.obsLabel}>Obs: </Text>
-          {ordem.observacao}
-        </Text>
-      )}
 
       {/* Valor Total */}
       <View style={styles.valorTotalBox}>
