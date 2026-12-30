@@ -25,15 +25,18 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { StatCard } from '@/components/ui/stat-card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { usePagination } from '@/hooks/usePagination';
+import { useUser } from '@/hooks/useUser';
 
 import {
   ModalOrdemServico,
-  ModalOrdemVenda
+  ModalOrdemVenda,
+  ModalPecasOrdem
 } from './_components';
 import { OrdemCard } from './_components/ordem-card';
 import {
   type NovaOrdemServico,
   type NovaOrdemVenda,
+  type OrdemParaPecas,
   type OrdemServicoCompleta,
   type OrdemVendaCompleta,
   useOrdens
@@ -105,8 +108,12 @@ export default function OrdensPage() {
     handleAddOrdemVenda,
     handleUpdateOrdemVenda,
     handleDelete,
+    handleSavePecas,
     getVeiculosByCliente
   } = useOrdens();
+  const { hasPermission } = useUser();
+  const podeEditarOrdens = hasPermission('manage_ordens');
+  const [editingPecas, setEditingPecas] = useState<OrdemParaPecas | null>(null);
 
   const [serviceFilters, setServiceFilters] =
     useState<OrdemFilters>(createDefaultFilters);
@@ -469,6 +476,15 @@ export default function OrdensPage() {
                           toggleExpanded('servico', serviceOrder.id)
                         }
                         onEdit={() => setEditingServico(serviceOrder)}
+                        onEditPecas={
+                          podeEditarOrdens
+                            ? () =>
+                                setEditingPecas({
+                                  tipo: 'servico',
+                                  ordem: serviceOrder
+                                })
+                            : undefined
+                        }
                         onDelete={() => {
                           setDeleteId({ type: 'servico', id: serviceOrder.id });
                           setIsDeleteOpen(true);
@@ -504,6 +520,15 @@ export default function OrdensPage() {
                         }
                         onToggle={() => toggleExpanded('venda', saleOrder.id)}
                         onEdit={() => setEditingVenda(saleOrder)}
+                        onEditPecas={
+                          podeEditarOrdens
+                            ? () =>
+                                setEditingPecas({
+                                  tipo: 'venda',
+                                  ordem: saleOrder
+                                })
+                            : undefined
+                        }
                         onDelete={() => {
                           setDeleteId({ type: 'venda', id: saleOrder.id });
                           setIsDeleteOpen(true);
@@ -683,6 +708,15 @@ export default function OrdensPage() {
         }}
         isLoading={isLoading}
       />
+
+      {editingPecas ? (
+        <ModalPecasOrdem
+          alvo={editingPecas}
+          pecas={pecas}
+          onClose={() => setEditingPecas(null)}
+          onSave={handleSavePecas}
+        />
+      ) : null}
 
       <ModalDelete
         isOpen={isDeleteOpen}
