@@ -220,7 +220,7 @@ export function ModalOrdemServico({
     <DialogShell
       open={isOpen}
       onOpenChange={setIsOpen}
-      contentClassName='max-w-[720px] sm:max-w-[720px]'
+      contentClassName='max-w-180 sm:max-w-180'
       icon={Wrench}
       title={isEdit ? 'Editar ordem de serviço' : 'Nova ordem de serviço'}
       description={
@@ -393,7 +393,7 @@ export function ModalOrdemServico({
         </div>
 
         <Field>
-          <FieldLabel>Descrição do serviço</FieldLabel>
+          <FieldLabel>Observação interna (não sai na impressão)</FieldLabel>
           <FieldContent>
             <Textarea
               value={formData.observacao}
@@ -403,7 +403,7 @@ export function ModalOrdemServico({
                   observacao: event.target.value
                 }))
               }
-              placeholder='Descreva o serviço executado ou o contexto operacional da ordem.'
+              placeholder='Anote o serviço executado ou o contexto da ordem para controle interno.'
               className='min-h-24 resize-none bg-input! border-border!'
             />
           </FieldContent>

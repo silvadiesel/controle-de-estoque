@@ -156,13 +156,6 @@ const styles = StyleSheet.create({
     paddingTop: 2
   },
   // Obs
-  obs: {
-    fontSize: 7,
-    marginTop: 4
-  },
-  obsLabel: {
-    fontFamily: 'Helvetica-Bold'
-  },
   // Valor total box
   valorTotalBox: {
     alignSelf: 'flex-end',
@@ -248,7 +241,6 @@ interface OrdemServicoData {
   data_chegada: string;
   data_saida: string | null;
   status: string;
-  observacao: string | null;
   valor_total: number;
   valor_mao_obra: number;
   cliente: {
@@ -414,14 +406,6 @@ function Via({ ordem, empresa, logoUrl }: Props & {}) {
             Total Mao de Obra: {formatCurrency(ordem.valor_mao_obra)}
           </Text>
         </>
-      )}
-
-      {/* Observacao */}
-      {ordem.observacao && (
-        <Text style={styles.obs}>
-          <Text style={styles.obsLabel}>Obs: </Text>
-          {ordem.observacao}
-        </Text>
       )}
 
       {/* Valor Total */}

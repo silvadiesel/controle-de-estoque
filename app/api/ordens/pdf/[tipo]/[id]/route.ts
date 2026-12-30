@@ -38,7 +38,6 @@ export async function GET(request: Request, { params }: Params) {
         data_chegada: schema.ordemServico.data_chegada,
         data_saida: schema.ordemServico.data_saida,
         status: schema.ordemServico.status,
-        observacao: schema.ordemServico.observacao,
         valor_total: schema.ordemServico.valor_total,
         valor_mao_obra: schema.ordemServico.valor_mao_obra,
         cliente: {
@@ -123,7 +122,6 @@ export async function GET(request: Request, { params }: Params) {
       data_pagamento: schema.ordemVenda.data_pagamento,
       data_previsao_pagamento: schema.ordemVenda.data_previsao_pagamento,
       status: schema.ordemVenda.status,
-      observacao: schema.ordemVenda.observacao,
       valor_total: schema.ordemVenda.valor_total,
       metodo_pagamento: schema.ordemVenda.metodo_pagamento,
       cliente: {
