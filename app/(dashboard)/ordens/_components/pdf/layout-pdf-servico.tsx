@@ -155,7 +155,6 @@ const styles = StyleSheet.create({
     fontFamily: 'Helvetica-Bold',
     paddingTop: 2
   },
-  // Obs
   // Valor total box
   valorTotalBox: {
     alignSelf: 'flex-end',
