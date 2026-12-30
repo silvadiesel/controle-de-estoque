@@ -5,7 +5,7 @@ import { db, schema } from '@/db';
 import { logAction } from '@/lib/log-action';
 import { requireRoutePermission } from '@/lib/server/access-control';
 
-import { asc, eq } from 'drizzle-orm';
+import { asc, eq, sql } from 'drizzle-orm';
 
 export async function GET(request: NextRequest) {
   const permissionCheck = await requireRoutePermission(
@@ -48,7 +48,9 @@ export async function POST(request: Request) {
     const existing = await db
       .select()
       .from(schema.veiculo)
-      .where(eq(schema.veiculo.placa, placaNormalizada))
+      .where(
+        sql`upper(regexp_replace(${schema.veiculo.placa}, '[^a-zA-Z0-9]', '', 'g')) = ${placaNormalizada}`
+      )
       .limit(1);
 
     if (existing.length > 0) {
