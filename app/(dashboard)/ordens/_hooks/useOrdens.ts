@@ -115,6 +115,8 @@ export type OrdemParaPecas =
   | { tipo: 'servico'; ordem: OrdemServicoCompleta }
   | { tipo: 'venda'; ordem: OrdemVendaCompleta };
 
+export type NovoVeiculo = Pick<Veiculo, 'placa' | 'modelo'>;
+
 export interface UseOrdensReturn {
   // Dados
   ordensServico: OrdemServicoCompleta[];
@@ -163,6 +165,7 @@ export interface UseOrdensReturn {
   handleDeleteOrdemVenda: (id: number) => Promise<void>;
   handleDelete: () => Promise<void>;
   handleSavePecas: (alvo: OrdemParaPecas, itens: ItemPeca[]) => Promise<boolean>;
+  handleAddVeiculo: (clienteId: number, data: NovoVeiculo) => Promise<Veiculo | null>;
 
   // Stats
   stats: {
@@ -479,6 +482,30 @@ export function useOrdens(): UseOrdensReturn {
     }
   };
 
+  const handleAddVeiculo = async (clienteId: number, data: NovoVeiculo) => {
+    try {
+      const res = await fetch('/api/veiculos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...data, status: true, cliente_id: clienteId })
+      });
+
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.error || 'Erro ao cadastrar veículo');
+      }
+
+      const [veiculo]: Veiculo[] = await res.json();
+      setVeiculos((current) => [...current, veiculo]);
+      toast.success('Veículo cadastrado com sucesso!');
+      return veiculo;
+    } catch (error) {
+      console.error('Erro:', error);
+      toast.error(error instanceof Error ? error.message : 'Erro ao cadastrar veículo');
+      return null;
+    }
+  };
+
   // Stats
   const stats = {
     totalServico: ordensServico.length,
@@ -538,6 +565,7 @@ export function useOrdens(): UseOrdensReturn {
     handleDeleteOrdemVenda,
     handleDelete,
     handleSavePecas,
+    handleAddVeiculo,
 
     stats,
     getVeiculosByCliente,
