@@ -60,13 +60,14 @@ export function VeiculoSelect({
       : {};
 
   const handleOpenChange = (nextOpen: boolean) => {
-    if (isSaving) return;
-    setOpen(nextOpen);
-    if (nextOpen) {
-      setIsCreating(false);
-      setNovo(emptyVeiculo);
-      setSubmitted(false);
-    }
+    if (!isSaving) setOpen(nextOpen);
+  };
+
+  // O rascunho sobrevive a um clique fora do popover; só sai ao voltar ou salvar.
+  const resetCadastro = () => {
+    setIsCreating(false);
+    setNovo(emptyVeiculo);
+    setSubmitted(false);
   };
 
   const handleSubmit = async (event: FormEvent) => {
@@ -80,6 +81,7 @@ export function VeiculoSelect({
 
     if (criado) {
       onValueChange(criado.id);
+      resetCadastro();
       setOpen(false);
     }
   };
@@ -166,7 +168,7 @@ export function VeiculoSelect({
                 type='button'
                 variant='outline'
                 disabled={isSaving}
-                onClick={() => setIsCreating(false)}>
+                onClick={resetCadastro}>
                 Voltar
               </Button>
               <Button type='submit' disabled={isSaving}>
